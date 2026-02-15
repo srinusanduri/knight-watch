@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Knight-Watch – {{ observed }}</title>
+  <style>
+    :root { --bg: #1a1a2e; --surface: #16213e; --accent: #e94560; --text: #eee; --muted: #aaa; }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: 'Segoe UI', system-ui, sans-serif; background: var(--bg); color: var(--text); padding: 24px; }
+    h1 { margin-bottom: 4px; }
+    .subtitle { color: var(--muted); margin-bottom: 20px; }
+    .controls { margin-bottom: 16px; display: flex; gap: 8px; align-items: center; }
+    .controls select, .controls button {
+      padding: 6px 12px; border-radius: 4px; border: 1px solid #444; background: var(--surface); color: var(--text); cursor: pointer;
+    }
+    .controls button { background: var(--accent); border-color: var(--accent); font-weight: 600; }
+    table { width: 100%; border-collapse: collapse; background: var(--surface); border-radius: 8px; overflow: hidden; }
+    thead th { text-align: left; padding: 10px 12px; background: #0f3460; font-size: 0.85rem; text-transform: uppercase; letter-spacing: 0.5px; }
+    tbody td { padding: 8px 12px; border-top: 1px solid #1a1a3e; font-size: 0.9rem; white-space: nowrap; }
+    tbody tr:hover { background: #1a1a3e; }
+    .won  { color: #2ecc71; font-weight: 600; }
+    .lost { color: #e74c3c; font-weight: 600; }
+    .draw { color: #f1c40f; font-weight: 600; }
+    a { color: #1a73e8; text-decoration: none; }
+    a:hover { text-decoration: underline; }
+    .footer { margin-top: 16px; color: var(--muted); font-size: 0.8rem; }
+  </style>
+</head>
+<body>
+  <h1>♞ Knight-Watch</h1>
+  <p class="subtitle">Monitoring <strong>{{ observed }}</strong> on Lichess</p>
+
+  <form class="controls" method="get">
+    <label for="n">Show last</label>
+    <select name="n" id="n">
+      {% for v in [5, 10, 20, 50] %}
+      <option value="{{ v }}" {{ 'selected' if v == count }}>{{ v }}</option>
+      {% endfor %}
+    </select>
+    <label>games</label>
+    <button type="submit">Refresh</button>
+  </form>
+
+  <table>
+    <thead>
+      <tr>
+        <th>#</th>
+        <th>Date</th>
+        <th>Result</th>
+        <th>Opponent</th>
+        <th>Opp Rating</th>
+        <th>Rating</th>
+        <th>Time</th>
+        <th>Opening</th>
+        <th>Moves</th>
+        <th>ACPL</th>
+        <th>Inacc.</th>
+        <th>Mistakes</th>
+        <th>Blunders</th>
+        <th>Link</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for g in games %}
+      <tr>
+        <td>{{ loop.index }}</td>
+        <td>{{ g.played_at }}</td>
+        <td class="{{ 'won' if g.result.startswith('Won') else 'lost' if g.result.startswith('Lost') else 'draw' }}">{{ g.result }}</td>
+        <td>{{ g.opponent }}</td>
+        <td>{{ g.opponent_rating }}</td>
+        <td>{{ g.player_rating }}</td>
+        <td>{{ g.time_control }}</td>
+        <td>{{ g.opening }}</td>
+        <td>{{ g.moves_count }}</td>
+        <td>{{ g.acpl }}</td>
+        <td>{{ g.inaccuracies }}</td>
+        <td>{{ g.mistakes }}</td>
+        <td>{{ g.blunders }}</td>
+        <td><a href="{{ g.url }}" target="_blank">View</a></td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+
+  <p class="footer">Knight-Watch · Lichess Monitoring Service</p>
+</body>
+</html>

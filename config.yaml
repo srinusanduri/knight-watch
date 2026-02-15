@@ -1,0 +1,26 @@
+# Knight-Watch Configuration
+
+app:
+  name: knight-watch
+  port: 8585
+  poll_interval_seconds: 60  # How often to check for new games
+  log_level: INFO
+
+lichess:
+  observed_account: moukthikasanduri
+  api_base_url: https://lichess.org/api
+
+web:
+  default_games_count: 10
+
+notifications:
+  email:
+    enabled: true
+    smtp_host: smtp.gmail.com
+    smtp_port: 465
+    use_tls: true
+    from_address: lathapaniki@gmail.com
+    to_addresses:
+      - srinusanduri@gmail.com
+      # - parent2@example.com
+    subject_prefix: "[Knight-Watch]"
