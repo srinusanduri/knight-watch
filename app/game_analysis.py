@@ -76,6 +76,7 @@ def summarise_game(game, observed_user):
         "game_id": game["id"],
         "url": _game_url(game),
         "played_at": _played_at(game),
+        "played_at_ts": game.get("createdAt", 0),
         "time_control": _time_control(game),
         "speed": game.get("speed", "?"),
         "variant": game.get("variant", "standard"),
@@ -88,6 +89,7 @@ def summarise_game(game, observed_user):
         "result": _result_text(game, side),
         "status": game.get("status", "?"),
         "moves_count": len(game.get("moves", "").split()) if game.get("moves") else 0,
+        "pgn": game.get("pgn", ""),
     }
 
     if analysis:

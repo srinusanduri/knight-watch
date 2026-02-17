@@ -45,10 +45,28 @@ class LichessClient:
         return games
 
     def get_game(self, game_id):
-        """Fetch a single game by ID."""
-        url = f"{self.base}/game/export/{game_id}"
-        params = {"pgnInJson": True, "clocks": True, "evals": True, "opening": True}
-        resp = self.session.get(url, params=params,
-                                headers={"Accept": "application/json"})
+        """Fetch a single game by ID using the same format as get_recent_games."""
+        url = f"{self.base}/games/user/{self.user}"
+        params = {
+            "max": 1000,  # Fetch more games to find the specific one
+            "pgnInJson": True,
+            "clocks": True,
+            "evals": True,
+            "opening": True,
+            "analysed": True,
+        }
+        resp = self.session.get(url, params=params, stream=True)
         resp.raise_for_status()
-        return resp.json()
+
+        games = []
+        for line in resp.iter_lines():
+            if line:
+                import json
+                game = json.loads(line)
+                games.append(game)
+                if game["id"] == game_id:
+                    logger.info("Fetched game %s: %s", game_id, game)
+                    return game
+        
+        logger.warning("Game %s not found in recent games", game_id)
+        return None

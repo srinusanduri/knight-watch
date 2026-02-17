@@ -15,15 +15,32 @@
       padding: 6px 12px; border-radius: 4px; border: 1px solid #444; background: var(--surface); color: var(--text); cursor: pointer;
     }
     .controls button { background: var(--accent); border-color: var(--accent); font-weight: 600; }
-    table { width: 100%; border-collapse: collapse; background: var(--surface); border-radius: 8px; overflow: hidden; }
-    thead th { text-align: left; padding: 10px 12px; background: #0f3460; font-size: 0.85rem; text-transform: uppercase; letter-spacing: 0.5px; }
-    tbody td { padding: 8px 12px; border-top: 1px solid #1a1a3e; font-size: 0.9rem; white-space: nowrap; }
+    table { width: 100%; border-collapse: collapse; background: var(--surface); border-radius: 8px; overflow: hidden; font-size: 0.85rem; }
+    thead th { text-align: left; padding: 10px 8px; background: #0f3460; font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.5px; }
+    tbody td { padding: 6px 8px; border-top: 1px solid #1a1a3e; }
     tbody tr:hover { background: #1a1a3e; }
     .won  { color: #2ecc71; font-weight: 600; }
     .lost { color: #e74c3c; font-weight: 600; }
     .draw { color: #f1c40f; font-weight: 600; }
-    a { color: #1a73e8; text-decoration: none; }
+    a { color: #1a73e8; text-decoration: none; cursor: pointer; }
     a:hover { text-decoration: underline; }
+    .copy-btn { 
+      color: #1a73e8; 
+      cursor: pointer; 
+      font-size: 1.1rem; 
+      padding: 2px 4px;
+      border: none;
+      background: none;
+      border-radius: 3px;
+      transition: all 0.2s;
+    }
+    .copy-btn:hover { 
+      background: rgba(26, 115, 232, 0.1);
+      transform: scale(1.15);
+    }
+    .copy-btn.copied {
+      color: #2ecc71;
+    }
     .footer { margin-top: 16px; color: var(--muted); font-size: 0.8rem; }
   </style>
 </head>
@@ -48,41 +65,78 @@
         <th>#</th>
         <th>Date</th>
         <th>Result</th>
+        <th>Time</th>
         <th>Opponent</th>
         <th>Opp Rating</th>
         <th>Rating</th>
-        <th>Time</th>
-        <th>Opening</th>
         <th>Moves</th>
-        <th>ACPL</th>
-        <th>Inacc.</th>
-        <th>Mistakes</th>
         <th>Blunders</th>
+        <th>Mistakes</th>
+        <th>Inacc.</th>
+        <th>ACPL</th>
+        <th>Opening</th>
         <th>Link</th>
+        <th>PGN</th>
       </tr>
     </thead>
     <tbody>
       {% for g in games %}
       <tr>
         <td>{{ loop.index }}</td>
-        <td>{{ g.played_at }}</td>
+        <td><span class="local-time" data-ts="{{ g.played_at_ts }}"></span></td>
         <td class="{{ 'won' if g.result.startswith('Won') else 'lost' if g.result.startswith('Lost') else 'draw' }}">{{ g.result }}</td>
+        <td>{{ g.time_control }}</td>
         <td>{{ g.opponent }}</td>
         <td>{{ g.opponent_rating }}</td>
         <td>{{ g.player_rating }}</td>
-        <td>{{ g.time_control }}</td>
-        <td>{{ g.opening }}</td>
         <td>{{ g.moves_count }}</td>
-        <td>{{ g.acpl }}</td>
-        <td>{{ g.inaccuracies }}</td>
-        <td>{{ g.mistakes }}</td>
         <td>{{ g.blunders }}</td>
+        <td>{{ g.mistakes }}</td>
+        <td>{{ g.inaccuracies }}</td>
+        <td>{{ g.acpl }}</td>
+        <td>{{ g.opening }}</td>
         <td><a href="{{ g.url }}" target="_blank">View</a></td>
+        <td><button class="copy-btn" data-pgn="{{ g.pgn | replace('"', '&quot;') }}" title="Copy PGN">📋</button></td>
       </tr>
       {% endfor %}
     </tbody>
   </table>
 
   <p class="footer">Knight-Watch · Lichess Monitoring Service</p>
+
+  <script>
+    // Convert UTC timestamps to browser local time
+    document.querySelectorAll('.local-time').forEach(el => {
+      const ts = parseInt(el.dataset.ts);
+      const date = new Date(ts);
+      const formatted = date.toLocaleDateString(undefined, {
+        year: 'numeric',
+        month: '2-digit',
+        day: '2-digit',
+        hour: '2-digit',
+        minute: '2-digit'
+      });
+      el.textContent = formatted;
+    });
+
+    // Copy PGN to clipboard
+    document.querySelectorAll('.copy-btn').forEach(btn => {
+      btn.addEventListener('click', function(e) {
+        e.preventDefault();
+        const pgn = this.dataset.pgn;
+        navigator.clipboard.writeText(pgn).then(() => {
+          const original = this.textContent;
+          this.textContent = '✓';
+          this.classList.add('copied');
+          setTimeout(() => {
+            this.textContent = original;
+            this.classList.remove('copied');
+          }, 2000);
+        }).catch(err => {
+          alert('Failed to copy: ' + err);
+        });
+      });
+    });
+  </script>
 </body>
 </html>
