@@ -13,6 +13,9 @@ lichess:
 web:
   default_games_count: 10
 
+database:
+  path: data/knight_watch.db
+
 notifications:
   email:
     enabled: true

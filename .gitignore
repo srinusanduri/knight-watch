@@ -34,3 +34,11 @@ logs/
 
 # Docker
 docker-compose.override.yml
+
+# Frontend
+frontend/node_modules/
+frontend/dist/
+app/static/dist/
+
+# Database
+data/

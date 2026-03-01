@@ -43,6 +43,11 @@ class Config:
     def default_games_count(self):
         return self._cfg["web"]["default_games_count"]
 
+    # -- database --
+    @property
+    def db_path(self):
+        return os.getenv("DB_PATH", self._cfg.get("database", {}).get("path", "data/knight_watch.db"))
+
     # -- notifications / email --
     @property
     def email_enabled(self):

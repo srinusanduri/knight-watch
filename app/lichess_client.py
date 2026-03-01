@@ -1,5 +1,9 @@
+import json
 import logging
+
 import requests
+from requests.adapters import HTTPAdapter
+from urllib3.util.retry import Retry
 
 logger = logging.getLogger(__name__)
 
@@ -12,6 +16,16 @@ class LichessClient:
         self.user = config.observed_account
         self.session = requests.Session()
         self.session.headers.update({"Accept": "application/x-ndjson"})
+
+        # Retry on connection errors and 429/5xx responses
+        retry = Retry(
+            total=3,
+            backoff_factor=1,
+            status_forcelist=[429, 500, 502, 503, 504],
+            allowed_methods=["GET"],
+        )
+        self.session.mount("https://", HTTPAdapter(max_retries=retry))
+        self.session.mount("http://", HTTPAdapter(max_retries=retry))
 
     # ------------------------------------------------------------------ #
     #  Public helpers
@@ -34,13 +48,12 @@ class LichessClient:
         if with_analysis:
             params["analysed"] = True
 
-        resp = self.session.get(url, params=params, stream=True)
+        resp = self.session.get(url, params=params, stream=True, timeout=30)
         resp.raise_for_status()
 
         games = []
         for line in resp.iter_lines():
             if line:
-                import json
                 games.append(json.loads(line))
         return games
 
@@ -48,25 +61,21 @@ class LichessClient:
         """Fetch a single game by ID using the same format as get_recent_games."""
         url = f"{self.base}/games/user/{self.user}"
         params = {
-            "max": 1000,  # Fetch more games to find the specific one
+            "max": 1000,
             "pgnInJson": True,
             "clocks": True,
             "evals": True,
             "opening": True,
             "analysed": True,
         }
-        resp = self.session.get(url, params=params, stream=True)
+        resp = self.session.get(url, params=params, stream=True, timeout=30)
         resp.raise_for_status()
 
-        games = []
         for line in resp.iter_lines():
             if line:
-                import json
                 game = json.loads(line)
-                games.append(game)
                 if game["id"] == game_id:
-                    logger.info("Fetched game %s: %s", game_id, game)
                     return game
-        
+
         logger.warning("Game %s not found in recent games", game_id)
         return None

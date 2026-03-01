@@ -1,9 +1,11 @@
 """Knight-Watch – entry point and Flask app factory."""
 
 import logging
+import os
 import sys
 
 from .config import Config
+from .database import Database
 from .lichess_client import LichessClient
 from .monitor import GameMonitor
 from .notifiers.dispatcher import NotificationDispatcher
@@ -25,22 +27,25 @@ def create_app(config_path="config.yaml"):
     )
     logger = logging.getLogger("knight-watch")
 
+    # -- database --
+    os.makedirs(os.path.dirname(cfg.db_path), exist_ok=True)
+    db = Database(cfg.db_path)
+    logger.info("Database initialized at %s", cfg.db_path)
+
     # -- lichess client --
     lichess = LichessClient(cfg)
 
     # -- notification dispatcher --
     dispatcher = NotificationDispatcher()
     dispatcher.register(EmailNotifier(cfg))
-    # Future: dispatcher.register(SmsNotifier(cfg))
-    # Future: dispatcher.register(WhatsAppNotifier(cfg))
 
     # -- game monitor (background thread) --
     monitor = GameMonitor(cfg, lichess, dispatcher)
     monitor.start()
 
     # -- flask app --
-    app = Flask(__name__)
-    init_web(lichess, cfg)
+    app = Flask(__name__, static_folder=None)  # SPA static serving is handled by routes
+    init_web(lichess, cfg, db)
     app.register_blueprint(web_bp)
 
     logger.info("Knight-Watch is up – serving on port %s", cfg.port)
